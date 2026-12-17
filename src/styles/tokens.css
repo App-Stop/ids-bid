@@ -1,0 +1,57 @@
+/*
+ * Scaling
+ * 1rem = 10 Figma px. The design frame is 1440 x 1024, so at that viewport it renders 1:1.
+ * Everything scales with viewport height; width caps it so columns never get tighter than the design.
+ * The 7.5px floor keeps 14px text at 10.5px or more on very short screens: panes scroll instead of shrinking.
+ */
+html {
+  font-size: max(7.5px, min(100vw / 144, 100vh / 102.4));
+}
+
+:root {
+  /* Figma variables */
+  --50: #fcfcfc;
+  --100: #f5f5f5;
+  --200: #e8e8e8;
+  --300: #dcdcdc;
+  --500: #444444;
+  --700: #a9a9a9;
+  --800: #1e1e1e;
+  --900: #111111;
+  --primary: #f3e200;
+  --primary-dark: #845f00;
+  --button: #c6b800;
+  --transparent-black: #0000001a;
+  --l-blue: #e6f6ff;
+
+  --bar-estimator-hank: #7c2fe0;
+  --bar-estimator-mark: #c2410c;
+  --bar-estimator-sam: #00807e;
+  --bar-estimator-unassigned: #e8e8e8;
+  --bar-bid-not-prepared: #e8e8e8;
+  --bar-bid-delivered: #15803d;
+  --bar-bid-declined: #1e3a8a;
+  --bar-plans-printed: #2563eb;
+  --bar-plans-not-printed: #e8e8e8;
+  --bar-site-visit-strip: #f3e200;
+  --bar-site-visit-card: #fffbd6;
+  --bar-label-on-color: #ffffff;
+  --bar-label-on-neutral: #4a4a4a;
+
+  /* Values the design uses without a variable */
+  --white: #ffffff;
+  --text-label: #4a4a4a;
+  --text-soft: #6b6b6b;
+  --text-placeholder: #838383;
+  --text-auth: #6a6a6a;
+  --text-disabled: #8a8a8a;
+  --line-soft: #ececec;
+  --link: #1d4ed8;
+  --scrim: #00000059;
+
+  --shadow-xs: 0 0.1rem 0.2rem 0 #1018280d;
+  --shadow-menu: 0 0.8rem 2.4rem 0 #0000001a;
+  --shadow-modal: 0 1.6rem 4.8rem 0 #00000024;
+
+  --dissolve: 200ms ease-out;
+}
