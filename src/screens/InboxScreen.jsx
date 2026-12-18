@@ -7,6 +7,7 @@ import Icon from '../components/Icon.jsx';
 import Menu from '../components/Menu.jsx';
 import { AddGcModal } from '../components/modals.jsx';
 import { barDay, fmtDay } from '../lib/dates.js';
+import { PHONE, useMedia } from '../lib/media.js';
 import { useStore } from '../state/store.jsx';
 import { PageHeader } from './AppLayout.jsx';
 
@@ -200,6 +201,9 @@ export default function InboxScreen() {
   let items = filter === 'All' ? inbox : unread;
   if (sort) items = [...items].sort(SORTS[sort]);
   const selected = items.find((i) => i.id === itemId) ?? items[0];
+  // Phones show one pane at a time: the list, then the item named in the URL.
+  const phone = useMedia(PHONE);
+  const opened = items.some((i) => i.id === itemId);
   const Detail = selected?.type === 'siteVisit' ? SiteVisit : Invitation;
 
   const remove = () => {
@@ -208,14 +212,15 @@ export default function InboxScreen() {
   };
 
   return (
-    <main className="page inbox">
+    <main className={`page inbox ${opened ? 'inbox--opened' : ''}`}>
       <PageHeader title="Inbox" text="New invitations and site visit updates to sort. Repeats are merged into one item." />
       <div className="inbox__panes">
         <section className="card inbox__list">
           <ListHead total={inbox.length} unread={unread.length} filter={filter} onFilter={setFilter} sort={sort} onSort={setSort} />
-          <List items={items} selectedId={selected?.id} onSelect={(id) => navigate(`/inbox/${id}`)} />
+          <List items={items} selectedId={phone ? undefined : selected?.id} onSelect={(id) => navigate(`/inbox/${id}`)} />
         </section>
         <section className="card detail">
+          <Button icon="arrow-left" className="inbox__back" onClick={() => navigate('/inbox')}>Inbox</Button>
           {selected ? <Detail key={selected.id} item={selected} onDone={remove} /> : <p className="detail__empty">Nothing left to sort.</p>}
         </section>
       </div>

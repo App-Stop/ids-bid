@@ -30,6 +30,11 @@ export default function Popover({ anchor, placement = 'bottom-start', gap = 6, w
         left = r.right + g;
         top = r.top;
         if (left + w > window.innerWidth - margin) left = r.left - w - g;
+        // Phones have no room on either side: drop below the item instead of covering it.
+        if (left < margin) {
+          left = r.right - w;
+          top = r.bottom;
+        }
       } else if (top + h > window.innerHeight - margin && r.top - g - h > margin) {
         top = r.top - g - h;
       }

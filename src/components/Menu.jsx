@@ -57,7 +57,7 @@ export default function Menu({ entries, header, highlightFirst = false, inputRef
   let count = -1;
   return (
     <Popover onClose={onClose} {...popover}>
-      <div ref={listRef} className="menu" role="menu" tabIndex={-1} onKeyDown={inputRef ? undefined : onKeyDown}>
+      <div ref={listRef} className={`menu ${inputRef ? 'menu--typing' : ''}`} role="menu" tabIndex={-1} onKeyDown={inputRef ? undefined : onKeyDown}>
         {header}
         {entries.map((entry, key) => {
           if (entry.divider) return <div key={key} className="menu__divider" />;

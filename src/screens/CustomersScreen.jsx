@@ -82,10 +82,10 @@ export default function CustomersScreen() {
                 <p role="cell"><b>{c.name}</b></p>
                 <p role="cell">{main.name}{more.length > 0 && !open && <span className="table__more">+{more.length}</span>}</p>
                 <p role="cell" className="is-muted">{main.shown}</p>
-                <p role="cell">{c.bidsSent}</p>
-                <p role="cell">{money(c.bidTotal)}</p>
-                <p role="cell">{c.awarded}</p>
-                <p role="cell">{money(c.awardedTotal)}</p>
+                <p role="cell" data-label={COLUMNS[3]}>{c.bidsSent}</p>
+                <p role="cell" data-label={COLUMNS[4]}>{money(c.bidTotal)}</p>
+                <p role="cell" data-label={COLUMNS[5]}>{c.awarded}</p>
+                <p role="cell" data-label={COLUMNS[6]}>{money(c.awardedTotal)}</p>
               </div>
               {open && more.map((p) => (
                 <div key={p.name} className="table__row table__contact" role="row">

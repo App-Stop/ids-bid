@@ -2,10 +2,11 @@ import { useCallback, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Button from '../components/Button.jsx';
 import { EstimatorDot } from '../components/Icon.jsx';
-import { InvitationBar, SiteVisitBar } from '../components/InvitationBar.jsx';
+import { InvitationBar, Segments, SiteVisitBar } from '../components/InvitationBar.jsx';
 import Menu from '../components/Menu.jsx';
 import { AddInvitationModal, DeclineModal } from '../components/modals.jsx';
 import { TODAY, addMonths, barDay, fmtDay, fmtMonth, monthOf, monthWeeks } from '../lib/dates.js';
+import { COMPACT, useMedia } from '../lib/media.js';
 import { estimatorOptions } from '../lib/options.jsx';
 import { useStore } from '../state/store.jsx';
 import { PageHeader } from './AppLayout.jsx';
@@ -125,6 +126,70 @@ function Day({ iso, month, jobs, visits, onDay, onBar, onVisit }) {
   );
 }
 
+const dayId = (iso) => `day-${iso}`;
+
+/** Phones and tablets: the month keeps its grid with unlabelled bars, and the full bars are listed by day below. */
+function CompactMonth({ month, jobs, onDay, onBar, onVisit }) {
+  const weeks = monthWeeks(month);
+  const days = weeks.flat().map((iso) => ({
+    iso,
+    bars: jobs.filter((j) => barDay(j.due) === iso),
+    visits: jobs.filter((j) => j.siteVisit === iso),
+  }));
+  const busy = days.filter((d) => d.bars.length + d.visits.length > 0);
+
+  const pick = (day, e) => {
+    if (!busy.includes(day)) {
+      onDay(day.iso, e);
+      return;
+    }
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    document.getElementById(dayId(day.iso)).scrollIntoView({ behavior });
+  };
+
+  return (
+    <>
+      <div className="month month--mini">
+        {WEEKDAYS.map((d) => <p key={d} className="month__weekday">{d}</p>)}
+        {days.map((day) => {
+          const { iso, bars, visits } = day;
+          const count = bars.length + visits.length;
+          const label = Number(iso.slice(8));
+          return (
+            <button
+              key={iso}
+              type="button"
+              className={`day ${monthOf(iso) === month ? '' : 'day--outside'}`}
+              aria-label={`${fmtDay(iso)}, ${count ? `${count} on this day` : 'add invitation'}`}
+              onClick={(e) => pick(day, e)}
+            >
+              <span className={`day__number ${iso === TODAY ? 'is-today' : ''}`}>{iso === TODAY ? <span>{label}</span> : label}</span>
+              {bars.map((job) => <Segments key={job.bidNo} job={job} className="segments--mini" />)}
+              {visits.map((job) => <span key={job.bidNo} className="visit-mini" />)}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="agenda">
+        {busy.map(({ iso, bars, visits }) => (
+          <section key={iso} id={dayId(iso)} className="agenda__day">
+            <div className="agenda__head">
+              <h2 className="section-title">{fmtDay(iso)}</h2>
+              <Button size="sm" icon="plus" className="btn--icon" aria-label={`Add invitation on ${fmtDay(iso)}`} onClick={(e) => onDay(iso, e)} />
+            </div>
+            <div className="agenda__bars">
+              {bars.map((job) => <InvitationBar key={job.bidNo} job={job} onClick={(e) => onBar(job, e)} />)}
+              {visits.map((job) => <SiteVisitBar key={job.bidNo} job={job} onClick={() => onVisit(job)} />)}
+            </div>
+          </section>
+        ))}
+        {!busy.length && <p className="agenda__empty">Nothing on the calendar this month.</p>}
+      </div>
+    </>
+  );
+}
+
 /** Pointer clicks anchor the menu at the cursor; keyboard clicks (0,0) anchor it to the element. */
 const anchorFor = (e) => (e.detail === 0 ? e.currentTarget : { x: e.clientX, y: e.clientY });
 
@@ -138,6 +203,7 @@ export default function CalendarScreen() {
   const { jobs, dispatch } = useStore();
   const { bidNo } = useParams();
   const navigate = useNavigate();
+  const compact = useMedia(COMPACT);
   const selected = jobs.find((j) => j.bidNo === bidNo);
 
   const [month, setMonth] = useState(selected ? monthShowing(selected, monthOf(TODAY)) : monthOf(TODAY));
@@ -157,6 +223,12 @@ export default function CalendarScreen() {
   const menuJob = menu?.kind === 'bar' && jobs.find((j) => j.bidNo === menu.bidNo);
   const declineJob = modal?.kind === 'decline' && jobs.find((j) => j.bidNo === modal.bidNo);
 
+  const dayActions = {
+    onDay: (day, e) => setMenu({ kind: 'day', iso: day, anchor: anchorFor(e) }),
+    onBar: (job, e) => setMenu({ kind: 'bar', bidNo: job.bidNo, anchor: anchorFor(e) }),
+    onVisit: (job) => navigate(`/calendar/${job.bidNo}`),
+  };
+
   return (
     <main className="page calendar">
       <PageHeader title={fmtMonth(month)} text="Each bar sits 2 business days before its bid is due.">
@@ -169,25 +241,25 @@ export default function CalendarScreen() {
         </div>
       </PageHeader>
 
-      <div className="month">
-        <div className="month__row month__weekdays">{WEEKDAYS.map((d) => <p key={d}>{d}</p>)}</div>
-        {monthWeeks(month).map((week) => (
-          <div key={week[0]} className="month__row month__week">
-            {week.map((iso) => (
-              <Day
-                key={iso}
-                iso={iso}
-                month={month}
-                jobs={jobs.filter((j) => barDay(j.due) === iso)}
-                visits={jobs.filter((j) => j.siteVisit === iso)}
-                onDay={(day, e) => setMenu({ kind: 'day', iso: day, anchor: anchorFor(e) })}
-                onBar={(job, e) => setMenu({ kind: 'bar', bidNo: job.bidNo, anchor: anchorFor(e) })}
-                onVisit={(job) => navigate(`/calendar/${job.bidNo}`)}
-              />
-            ))}
-          </div>
-        ))}
-      </div>
+      {compact ? <CompactMonth month={month} jobs={jobs} {...dayActions} /> : (
+        <div className="month">
+          <div className="month__row month__weekdays">{WEEKDAYS.map((d) => <p key={d}>{d}</p>)}</div>
+          {monthWeeks(month).map((week) => (
+            <div key={week[0]} className="month__row month__week">
+              {week.map((iso) => (
+                <Day
+                  key={iso}
+                  iso={iso}
+                  month={month}
+                  jobs={jobs.filter((j) => barDay(j.due) === iso)}
+                  visits={jobs.filter((j) => j.siteVisit === iso)}
+                  {...dayActions}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
 
       {menu?.kind === 'day' && (
         <Menu

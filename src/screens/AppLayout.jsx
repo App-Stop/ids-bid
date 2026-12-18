@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import headerBg from '../assets/header-bg.png';
 import logos from '../assets/logos.png';
 import Icon from '../components/Icon.jsx';
 import Menu from '../components/Menu.jsx';
 import { USER } from '../data/seed.js';
 import { fmtShort } from '../lib/dates.js';
+import { COMPACT, PHONE, matches, useMedia } from '../lib/media.js';
 import { useStore } from '../state/store.jsx';
 
 const TABS = [
@@ -121,12 +122,13 @@ function Search() {
 
 function SignedIn() {
   const navigate = useNavigate();
+  const compact = useMedia(COMPACT);
   const ref = useRef(null);
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   return (
     <>
-      <button ref={ref} type="button" className="user" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button ref={ref} type="button" className="user" aria-label={`Signed in as ${USER.name}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <span className="user__avatar">{USER.initial}</span>
         <span className="user__text"><span>Signed in as</span><b>{USER.name}</b></span>
         <Icon name="caret-down" size={16} />
@@ -138,6 +140,12 @@ function SignedIn() {
           gap={8}
           width={220}
           onClose={close}
+          header={compact && (
+            <>
+              <div className="menu__title"><span>Signed in as</span><b>{USER.name}</b></div>
+              <div className="menu__divider" />
+            </>
+          )}
           entries={[{ label: 'Sign out', onSelect: () => navigate('/sign-in') }]}
         />
       )}
@@ -145,7 +153,17 @@ function SignedIn() {
   );
 }
 
+/** On phones the window scrolls, so a new tab or inbox item has to start from the top. */
+function useScrollReset() {
+  const { pathname } = useLocation();
+  const view = pathname.startsWith('/inbox') ? pathname : pathname.split('/')[1];
+  useLayoutEffect(() => {
+    if (matches(PHONE)) window.scrollTo(0, 0);
+  }, [view]);
+}
+
 export default function AppLayout() {
+  useScrollReset();
   return (
     <div className="app">
       <header className="app__header">
